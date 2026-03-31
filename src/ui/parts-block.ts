@@ -2,17 +2,7 @@ import { App, Notice } from "obsidian";
 import type { SpoolmanClient } from "../spoolman";
 import type { SpoolmanSpool } from "../spoolman";
 import type { ProjectManagerSettings } from "../settings";
-import {
-	addCardToKanban,
-	addSubTaskToCard,
-	findProjectDashboard,
-	parseKanbanBoard,
-	getPartPrintedCount,
-	getPartIterationCount,
-	getPartVersion,
-	getNextIterationLabel,
-	type KanbanCardState,
-} from "../kanban";
+import { addCardToKanban, findProjectDashboard, parseKanbanBoard, getPartPrintedCount, type KanbanCardState } from "../kanban";
 import { formatWeight, formatDuration } from "./format";
 import { renderSpoolChip } from "./spool-chip";
 import { showSpoolPopup } from "./hover-popup";
@@ -44,8 +34,6 @@ interface BudgetPart {
 	spool: number;
 	time: number;
 	printed: number;
-	iterationCount: number;
-	version: number;
 }
 
 export interface BudgetConfig {
@@ -136,9 +124,7 @@ function renderBudgetTable(
 	// Parts table
 	const hasKanban = !!dashboard;
 	const hasTime = parts.some((p) => p.time > 0);
-	const columns = ["Part", "Progress"];
-	if (hasKanban) columns.push("Version");
-	columns.push("Est. Weight");
+	const columns = ["Part", "Progress", "Est. Weight"];
 	if (hasTime) columns.push("Print Time");
 	columns.push("Filament");
 	if (hasKanban) columns.push("");
@@ -178,21 +164,6 @@ function renderBudgetTable(
 			else fill.addClass("pm-progress-red");
 		}
 
-		// Version + reprint/iteration badge
-		if (hasKanban) {
-			const versionCell = row.createEl("td", { cls: "pm-version-cell" });
-			const displayName = mdLink ? mdLink[1] : part.name;
-			const onBoard = kanbanCards.some(
-				(c) => c.name.toLowerCase() === displayName.toLowerCase()
-			);
-			if (onBoard) {
-				versionCell.createSpan({ cls: "pm-version-label", text: `v${part.version}` });
-				if (part.iterationCount > 0) {
-					versionCell.createSpan({ cls: "pm-iteration-badge", text: `${part.iterationCount}× 🔼` });
-				}
-			}
-		}
-
 		row.createEl("td", { text: formatWeight(part.weight) });
 
 		// Print time column
@@ -217,38 +188,20 @@ function renderBudgetTable(
 			filCell.setText(`spool:${part.spool}`);
 		}
 
-		// Kanban action buttons
+		// Kanban "+" button
 		if (hasKanban) {
 			const actionCell = row.createEl("td", { cls: "pm-action-cell" });
 			const displayName = mdLink ? mdLink[1] : part.name;
 			const onBoard = kanbanCards.some((c) => c.name.toLowerCase() === displayName.toLowerCase());
-
+			const btn = actionCell.createEl("button", {
+				cls: "pm-kanban-add-btn",
+				attr: { "aria-label": `Add ${displayName} to print queue` },
+				text: onBoard ? "\u2713" : "+",
+			});
 			if (onBoard) {
-				// Part is on board: show iteration button
-				const iterBtn = actionCell.createEl("button", {
-					cls: "pm-kanban-add-btn pm-iteration-btn",
-					attr: { "aria-label": `Iteration ${displayName}`, title: "Iteration (Designänderung)" },
-					text: "🔼",
-				});
-				iterBtn.addEventListener("click", async () => {
-					try {
-						const freshCards = await parseKanbanBoard(app, dashboard!);
-						const label = getNextIterationLabel(freshCards, displayName);
-						const newVersion = getPartVersion(freshCards, displayName) + 1;
-						await addSubTaskToCard(app, dashboard!.path, displayName, label);
-						new Notice(`🔼 "${displayName}" → v${newVersion}`);
-					} catch (err) {
-						const msg = err instanceof Error ? err.message : "Unknown error";
-						new Notice(`Error: ${msg}`);
-					}
-				});
+				btn.addClass("pm-kanban-added");
+				btn.disabled = true;
 			} else {
-				// Part NOT on board: show "+" button
-				const btn = actionCell.createEl("button", {
-					cls: "pm-kanban-add-btn",
-					attr: { "aria-label": `Add ${displayName} to print queue` },
-					text: "+",
-				});
 				btn.addEventListener("click", async () => {
 					try {
 						const rem = part.count - part.printed;
@@ -260,7 +213,11 @@ function renderBudgetTable(
 							app,
 							dashboard!.path,
 							settings.kanbanColumn,
-							{ name: displayName, count: rem, linkTarget }
+							{
+								name: displayName,
+								count: rem,
+								linkTarget,
+							}
 						);
 						new Notice(`Added "${displayName}" (${rem}x) to ${settings.kanbanColumn}`);
 						btn.setText("\u2713");
@@ -309,8 +266,6 @@ export async function processPartsBlock(
 				printed: dashboard
 					? getPartPrintedCount(kanbanCards, displayName, settings.kanbanDoneColumn)
 					: 0,
-				iterationCount: dashboard ? getPartIterationCount(kanbanCards, displayName) : 0,
-				version: dashboard ? getPartVersion(kanbanCards, displayName) : 1,
 			};
 		});
 

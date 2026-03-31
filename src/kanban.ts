@@ -50,7 +50,6 @@ export interface PrintEvent {
 	label: string;
 	date: string;
 	column: string;
-	type?: "normal" | "iteration";
 }
 
 export interface KanbanCardState {
@@ -60,14 +59,12 @@ export interface KanbanCardState {
 	checked: number;
 	total: number;
 	prints: PrintEvent[];
-	iterationCount: number;
 }
 
 const CARD_NAME_RE = /^- \[([ xX])\] (?:\[\[.*?\|(.+?)\]\].*|(.+))$/;
 const META_SUFFIX_RE = /\s*·\s*.+$/;
 const SUB_TASK_RE = /^[\t ]+[-*] \[([ xX])\]\s*(.*)/;
 const DATE_RE = /✅\s*(\d{4}-\d{2}-\d{2})/;
-const ITERATION_RE = /^🔼/;
 
 function isChecked(ch: string): boolean {
 	return ch === "x" || ch === "X";
@@ -106,29 +103,16 @@ export async function parseKanbanBoard(app: App, boardFile: TFile): Promise<Kanb
 		if (currentCard && (line.startsWith("\t") || line.startsWith("    "))) {
 			const subMatch = line.match(SUB_TASK_RE);
 			if (subMatch) {
-				const labelText = (subMatch[2] || "").trim();
-				const isIteration = ITERATION_RE.test(labelText);
-
-				if (isIteration) currentCard.iterationCount++;
-
-				// Only count toward progress if not an iteration
-				if (!isIteration) {
-					currentCard.total++;
-					if (isChecked(subMatch[1])) {
-						currentCard.checked++;
-					}
-				}
-
-				// Record completed prints for history (all types)
+				currentCard.total++;
 				if (isChecked(subMatch[1])) {
-					const dateMatch = labelText.match(DATE_RE);
+					currentCard.checked++;
+					const dateMatch = subMatch[2]?.match(DATE_RE);
 					if (dateMatch) {
 						currentCard.prints.push({
 							partName: currentCard.name,
-							label: labelText.replace(DATE_RE, "").replace(/✅/g, "").trim(),
+							label: subMatch[2].replace(DATE_RE, "").replace(/✅/g, "").trim(),
 							date: dateMatch[1],
 							column: currentColumn,
-							type: isIteration ? "iteration" : "normal",
 						});
 					}
 				}
@@ -148,7 +132,6 @@ export async function parseKanbanBoard(app: App, boardFile: TFile): Promise<Kanb
 				checked: 0,
 				total: 0,
 				prints: [],
-				iterationCount: 0,
 			};
 			continue;
 		}
@@ -192,106 +175,46 @@ export async function addCardToKanban(
 		throw new Error(`Kanban board not found: ${boardPath}`);
 	}
 
-	const content = await app.vault.read(file);
-	const lines = content.split("\n");
-	const columnHeader = `## ${column}`;
+	await app.vault.process(file, (content) => {
+		const lines = content.split("\n");
+		const columnHeader = `## ${column}`;
 
-	let insertIdx = -1;
-	let inColumn = false;
+		let insertIdx = -1;
+		let inColumn = false;
 
-	for (let i = 0; i < lines.length; i++) {
-		const trimmed = lines[i].trim();
+		for (let i = 0; i < lines.length; i++) {
+			const trimmed = lines[i].trim();
 
-		if (trimmed === columnHeader) {
-			inColumn = true;
-			insertIdx = i + 1;
-			continue;
-		}
-
-		if (inColumn) {
-			if (trimmed.startsWith("## ") || trimmed === "***" || trimmed.startsWith("%% kanban")) {
-				break;
-			}
-			if (/^- \[[ xX]\]/.test(trimmed)) {
+			if (trimmed === columnHeader) {
+				inColumn = true;
 				insertIdx = i + 1;
-				while (
-					insertIdx < lines.length &&
-					(lines[insertIdx].startsWith("\t") || lines[insertIdx].startsWith("    ")) &&
-					lines[insertIdx].trim().startsWith("- [")
-				) {
-					insertIdx++;
+				continue;
+			}
+
+			if (inColumn) {
+				if (trimmed.startsWith("## ") || trimmed === "***" || trimmed.startsWith("%% kanban")) {
+					break;
+				}
+				if (/^- \[[ xX]\]/.test(trimmed)) {
+					insertIdx = i + 1;
+					while (
+						insertIdx < lines.length &&
+						(lines[insertIdx].startsWith("\t") || lines[insertIdx].startsWith("    ")) &&
+						lines[insertIdx].trim().startsWith("- [")
+					) {
+						insertIdx++;
+					}
 				}
 			}
 		}
-	}
 
-	if (insertIdx === -1) {
-		throw new Error(`Column "${column}" not found in Kanban board`);
-	}
-
-	const cardMd = buildCardMarkdown(card);
-	lines.splice(insertIdx, 0, cardMd);
-
-	await app.vault.modify(file, lines.join("\n"));
-}
-
-export async function addSubTaskToCard(
-	app: App,
-	boardPath: string,
-	cardName: string,
-	subTaskText: string
-): Promise<void> {
-	const file = app.vault.getAbstractFileByPath(boardPath);
-	if (!(file instanceof TFile)) {
-		throw new Error(`Kanban board not found: ${boardPath}`);
-	}
-
-	const content = await app.vault.read(file);
-	const lines = content.split("\n");
-
-	let cardLineIdx = -1;
-	for (let i = 0; i < lines.length; i++) {
-		const trimmed = lines[i].trim();
-		const cardMatch = trimmed.match(CARD_NAME_RE);
-		if (cardMatch) {
-			const rawName = cardMatch[2] || cardMatch[3];
-			const name = rawName.replace(META_SUFFIX_RE, "").trim();
-			if (name.toLowerCase() === cardName.toLowerCase()) {
-				cardLineIdx = i;
-				break;
-			}
+		if (insertIdx === -1) {
+			throw new Error(`Column "${column}" not found in Kanban board`);
 		}
-	}
 
-	if (cardLineIdx === -1) {
-		throw new Error(`Card "${cardName}" not found on Kanban board`);
-	}
+		const cardMd = buildCardMarkdown(card);
+		lines.splice(insertIdx, 0, cardMd);
 
-	// Find insertion point after last sub-task of this card
-	let insertIdx = cardLineIdx + 1;
-	while (
-		insertIdx < lines.length &&
-		(lines[insertIdx].startsWith("\t") || lines[insertIdx].startsWith("    ")) &&
-		lines[insertIdx].trim().startsWith("- [")
-	) {
-		insertIdx++;
-	}
-
-	lines.splice(insertIdx, 0, `\t- [ ] ${subTaskText}`);
-	await app.vault.modify(file, lines.join("\n"));
-}
-
-export function getPartIterationCount(cards: KanbanCardState[], partName: string): number {
-	return cards
-		.filter(c => c.name.toLowerCase() === partName.toLowerCase())
-		.reduce((sum, c) => sum + c.iterationCount, 0);
-}
-
-export function getPartVersion(cards: KanbanCardState[], partName: string): number {
-	return 1 + getPartIterationCount(cards, partName);
-}
-
-export function getNextIterationLabel(cards: KanbanCardState[], partName: string): string {
-	const version = getPartVersion(cards, partName) + 1;
-	return `🔼 v${version} Print 1`;
+		return lines.join("\n");
+	});
 }

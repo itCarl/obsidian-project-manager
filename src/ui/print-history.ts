@@ -69,8 +69,7 @@ export async function processPrintHistory(
 			const entries = dayRow.createDiv({ cls: "pm-history-entries" });
 			for (const p of prints) {
 				const entry = entries.createDiv({ cls: "pm-history-entry" });
-				const dot = entry.createSpan({ cls: "pm-history-dot" });
-				if (p.type === "iteration") dot.addClass("pm-history-dot-iteration");
+				entry.createSpan({ cls: "pm-history-dot" });
 				entry.createSpan({ cls: "pm-history-part", text: p.partName });
 				if (p.label) {
 					entry.createSpan({ cls: "pm-history-label", text: p.label });

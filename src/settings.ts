@@ -46,10 +46,7 @@ export class ProjectManagerSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		containerEl.createEl("h2", { text: "Project Manager Settings" });
-
-		// --- Spoolman ---
-		containerEl.createEl("h3", { text: "Spoolman" });
+		new Setting(containerEl).setName("Spoolman").setHeading();
 
 		new Setting(containerEl)
 			.setName("Spoolman URL")
@@ -80,8 +77,7 @@ export class ProjectManagerSettingTab extends PluginSettingTab {
 				})
 			);
 
-		// --- Cache ---
-		containerEl.createEl("h3", { text: "Cache" });
+		new Setting(containerEl).setName("Cache").setHeading();
 
 		new Setting(containerEl)
 			.setName("Cache TTL (seconds)")
@@ -98,8 +94,7 @@ export class ProjectManagerSettingTab extends PluginSettingTab {
 					})
 			);
 
-		// --- Filament Defaults ---
-		containerEl.createEl("h3", { text: "Filament Defaults" });
+		new Setting(containerEl).setName("Filament defaults").setHeading();
 
 		new Setting(containerEl)
 			.setName("Default density (g/cm³)")
@@ -137,8 +132,7 @@ export class ProjectManagerSettingTab extends PluginSettingTab {
 				})
 			);
 
-		// --- Print Scheduling ---
-		containerEl.createEl("h3", { text: "Print Scheduling" });
+		new Setting(containerEl).setName("Print scheduling").setHeading();
 
 		new Setting(containerEl)
 			.setName("Print order strategy")
@@ -231,8 +225,7 @@ export class ProjectManagerSettingTab extends PluginSettingTab {
 					})
 			);
 
-		// --- Kanban ---
-		containerEl.createEl("h3", { text: "Kanban Integration" });
+		new Setting(containerEl).setName("Kanban integration").setHeading();
 
 		new Setting(containerEl)
 			.setName("Target column")

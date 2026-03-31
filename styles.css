@@ -364,33 +364,6 @@
 	cursor: default;
 }
 
-/* --- Iteration Button --- */
-
-.pm-iteration-btn:hover {
-	background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
-	border-color: var(--interactive-accent);
-	color: var(--interactive-accent);
-}
-
-/* --- Version & Badge --- */
-
-.pm-version-cell {
-	white-space: nowrap;
-}
-
-.pm-version-label {
-	font-weight: var(--font-semibold);
-	font-size: var(--font-ui-small);
-	margin-right: 6px;
-}
-
-.pm-iteration-badge {
-	font-size: var(--font-smallest);
-	color: var(--text-muted);
-	background: var(--background-secondary);
-	padding: 1px 6px;
-	border-radius: var(--radius-s);
-}
 
 /* --- Filament Overview Cards --- */
 
@@ -751,9 +724,6 @@
 	margin-left: -13px;
 }
 
-.pm-history-dot-iteration {
-	background: var(--interactive-accent);
-}
 
 .pm-history-part {
 	font-family: var(--font-monospace);

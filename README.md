@@ -1,9 +1,12 @@
 # Project Manager for Obsidian
 
-A plugin for managing 3D printing projects directly inside [Obsidian](https://obsidian.md). Track parts, filament budgets, print schedules, and design iterations — all integrated with [Spoolman](https://github.com/donkie/spoolman) and the [Kanban](https://github.com/mgmeyers/obsidian-kanban) plugin.
+A plugin for managing 3D printing projects directly inside [Obsidian](https://obsidian.md). Track parts, filament budgets, print schedules, and print history — all integrated with [Spoolman](https://github.com/donkie/spoolman) and the [Kanban](https://github.com/mgmeyers/obsidian-kanban) plugin.
 
 ![Obsidian](https://img.shields.io/badge/Obsidian-%23483699.svg?style=flat&logo=obsidian&logoColor=white)
 ![License](https://img.shields.io/github/license/itCarl/obsidian-project-manager)
+
+![Parts list and filament summary](assets/screenshot-parts-filament.png)
+![Schedule and print history](assets/screenshot-schedule-history.png)
 
 ---
 
@@ -16,7 +19,6 @@ Define your project parts in a code block and get a live dashboard with:
 - Print progress tracking (synced from Kanban board)
 - Per-part weight and filament assignment
 - Spool chips with color indicators and hover details
-- Design iteration tracking with version counter (`v1`, `v2`, `v3`...)
 - One-click Kanban integration
 
 ````markdown
@@ -67,7 +69,6 @@ Plans your prints into days based on a configurable work window:
 Chronological timeline of completed prints, extracted from your Kanban board:
 
 - Grouped by date with relative labels (Today, Yesterday, 3 days ago)
-- Color-coded dots for normal prints vs. design iterations
 
 ````markdown
 ```pm-print-history
@@ -77,15 +78,6 @@ Chronological timeline of completed prints, extracted from your Kanban board:
 ### Inline Spool References
 
 Type `spool:42` anywhere in your notes to render an interactive spool chip showing the filament color, name, and material. Hover for full details (remaining weight, price/g, temperatures, vendor, location).
-
-### Design Iterations
-
-Track design changes per part directly from the parts table:
-
-- Click the **🔼** button to log a new design iteration
-- Automatically creates a sub-task on the Kanban card (`🔼 v2 Print 1`)
-- Version counter and iteration badge update in the parts table
-- Iteration sub-tasks don't count toward print progress
 
 ### Kanban Integration
 

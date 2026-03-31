@@ -1,9 +1,9 @@
 {
 	"id": "obsidian-project-manager",
 	"name": "Project Manager",
-	"version": "0.2.0",
+	"version": "1.0.0",
 	"minAppVersion": "1.0.0",
-	"description": "Project management with Spoolman integration, filament budgets, inline spool references, and Kanban board integration.",
+	"description": "Manage 3D printing projects with Spoolman integration, filament budgets, print scheduling, and Kanban board tracking.",
 	"author": "itCarl",
 	"authorUrl": "https://github.com/itCarl",
 	"isDesktopOnly": false
