@@ -1,0 +1,10 @@
+{
+	"id": "obsidian-project-manager",
+	"name": "Project Manager",
+	"version": "0.2.0",
+	"minAppVersion": "1.0.0",
+	"description": "Project management with Spoolman integration, filament budgets, inline spool references, and Kanban board integration.",
+	"author": "itCarl",
+	"authorUrl": "https://github.com/itCarl",
+	"isDesktopOnly": false
+}
